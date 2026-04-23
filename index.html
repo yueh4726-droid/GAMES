@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>動物學習大冒險</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', 'Arial Rounded MT Bold', sans-serif; background: #1a0533; min-height: 100vh; overflow-x: hidden; }
+  #game-container { max-width: 680px; margin: 0 auto; min-height: 100vh; background: linear-gradient(180deg, #1a0533 0%, #2d1060 50%, #1a0533 100%); position: relative; overflow: hidden; }
+  .star { position: absolute; background: white; border-radius: 50%; animation: twinkle 2s infinite alternate; }
+  @keyframes twinkle { from { opacity: 0.3; transform: scale(0.8); } to { opacity: 1; transform: scale(1.2); } }
+  @keyframes bounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.05); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  @keyframes celebrate { 0% { transform: scale(1) rotate(0deg); } 25% { transform: scale(1.3) rotate(-5deg); } 50% { transform: scale(1.3) rotate(5deg); } 75% { transform: scale(1.1) rotate(-3deg); } 100% { transform: scale(1) rotate(0deg); } }
+  @keyframes sparkle { 0% { opacity: 0; transform: scale(0) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(180deg); } 100% { opacity: 0; transform: scale(0) rotate(360deg); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(40px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .screen { display: none; padding: 20px; animation: slideIn 0.5s ease; }
+  .screen.active { display: block; }
+
+  /* HOME */
+  #home-screen { text-align: center; padding-top: 24px; }
+  .game-title { font-size: 52px; font-weight: 900; color: #FFD700; text-shadow: 3px 3px 0 #FF6B00, 6px 6px 0 #CC4400; letter-spacing: 2px; line-height: 1.1; animation: float 3s ease-in-out infinite; }
+  .game-subtitle { font-size: 24px; color: #FF9EE0; margin: 10px 0 28px; font-weight: 700; }
+  .mascot { font-size: 100px; display: block; animation: bounce 2s ease-in-out infinite; filter: drop-shadow(0 10px 20px rgba(255,200,0,0.4)); }
+  .level-cards { display: flex; flex-direction: column; gap: 14px; margin: 20px 0; }
+  .level-card { background: rgba(255,255,255,0.1); border: 3px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 18px 20px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 16px; text-align: left; width: 100%; }
+  .level-card:hover { transform: scale(1.03); border-color: rgba(255,255,255,0.5); }
+  .level-card.locked { opacity: 0.4; cursor: not-allowed; }
+  .level-icon { font-size: 50px; flex-shrink: 0; }
+  .level-info { flex: 1; }
+  .level-name { font-size: 26px; font-weight: 800; color: white; }
+  .level-desc { font-size: 18px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+  .level-stars { font-size: 26px; letter-spacing: 2px; }
+  .lv1-card { background: linear-gradient(135deg, rgba(255,100,100,0.3), rgba(255,50,50,0.1)); border-color: #FF6B6B; }
+  .lv2-card { background: linear-gradient(135deg, rgba(100,180,255,0.3), rgba(50,130,255,0.1)); border-color: #64B4FF; }
+  .lv3-card { background: linear-gradient(135deg, rgba(100,220,100,0.3), rgba(50,180,50,0.1)); border-color: #64DC64; }
+  .start-hint { color: rgba(255,255,255,0.5); font-size: 18px; margin-top: 8px; }
+
+  /* GAME */
+  .game-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .back-btn { background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); border-radius: 50px; padding: 10px 20px; color: white; font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+  .score-display { background: rgba(255,215,0,0.2); border: 2px solid #FFD700; border-radius: 50px; padding: 10px 20px; color: #FFD700; font-size: 22px; font-weight: 800; }
+  .lives-display { font-size: 28px; letter-spacing: 2px; }
+  .question-area { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15); border-radius: 24px; padding: 20px; margin-bottom: 16px; text-align: center; min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .question-emoji { font-size: 64px; margin-bottom: 12px; animation: float 2s ease-in-out infinite; }
+  .question-text { font-size: 28px; font-weight: 800; color: white; line-height: 1.3; }
+  .question-sub { font-size: 20px; color: rgba(255,255,255,0.6); margin-top: 6px; }
+  .answers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .answer-btn { background: rgba(255,255,255,0.1); border: 3px solid rgba(255,255,255,0.25); border-radius: 20px; padding: 18px 10px; cursor: pointer; transition: all 0.15s; font-family: inherit; font-size: 38px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: white; font-weight: 800; width: 100%; }
+  .answer-btn:hover { transform: scale(1.05); background: rgba(255,255,255,0.2); }
+  .answer-btn:active { transform: scale(0.97); }
+  .answer-btn .answer-label { font-size: 24px; font-weight: 800; color: rgba(255,255,255,0.95); line-height: 1.2; }
+  .answer-btn.correct { background: rgba(50,230,100,0.4) !important; border-color: #32E664 !important; animation: celebrate 0.5s ease; }
+  .answer-btn.wrong { background: rgba(255,60,60,0.4) !important; border-color: #FF3C3C !important; animation: shake 0.4s ease; }
+  .progress-bar-wrap { background: rgba(255,255,255,0.1); border-radius: 50px; height: 14px; margin-bottom: 8px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #FFD700, #FF6B00); border-radius: 50px; transition: width 0.4s ease; }
+  .progress-text { text-align: center; color: rgba(255,255,255,0.7); font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+
+  /* FEEDBACK */
+  #feedback-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 100; justify-content: center; align-items: center; flex-direction: column; }
+  #feedback-overlay.show { display: flex; }
+  .feedback-box { background: #1a0533; border: 4px solid #FFD700; border-radius: 32px; padding: 36px 32px; text-align: center; max-width: 320px; width: 90%; animation: pop 0.4s ease; position: relative; }
+  .feedback-emoji { font-size: 90px; display: block; margin-bottom: 14px; }
+  .feedback-title { font-size: 34px; font-weight: 900; color: #FFD700; margin-bottom: 10px; }
+  .feedback-msg { font-size: 22px; color: white; margin-bottom: 24px; font-weight: 700; }
+  .feedback-btn { background: linear-gradient(135deg, #FFD700, #FF6B00); border: none; border-radius: 50px; padding: 16px 40px; font-family: inherit; font-size: 22px; font-weight: 800; color: white; cursor: pointer; transition: transform 0.15s; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+  .feedback-btn:hover { transform: scale(1.05); }
+  .sparkle-container { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); }
+  .sparkle { position: absolute; font-size: 28px; animation: sparkle 1s ease infinite; }
+
+  /* COMPLETE */
+  #complete-screen { text-align: center; padding-top: 20px; }
+  .complete-title { font-size: 42px; font-weight: 900; color: #FFD700; text-shadow: 2px 2px 0 #FF6B00; margin-bottom: 10px; }
+  .star-reward { font-size: 64px; letter-spacing: 4px; margin: 16px 0; animation: celebrate 1s ease infinite; display: block; }
+  .complete-score { font-size: 28px; color: white; font-weight: 800; margin-bottom: 24px; }
+  .complete-btns { display: flex; flex-direction: column; gap: 12px; }
+  .cta-btn { padding: 18px; border-radius: 20px; font-family: inherit; font-size: 22px; font-weight: 800; cursor: pointer; border: none; transition: transform 0.15s; }
+  .cta-btn:hover { transform: scale(1.03); }
+  .cta-primary { background: linear-gradient(135deg, #FFD700, #FF6B00); color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+  .cta-secondary { background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.3) !important; color: white; }
+  .level-tag { display: inline-block; padding: 6px 16px; border-radius: 50px; font-size: 16px; font-weight: 800; color: rgba(0,0,0,0.7); margin-bottom: 16px; }
+  .lv1-tag { background: #FF6B6B; } .lv2-tag { background: #64B4FF; } .lv3-tag { background: #64DC64; }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="stars-bg"></div>
+
+  <!-- HOME -->
+  <div id="home-screen" class="screen active">
+    <span class="mascot">🦁</span>
+    <h1 class="game-title">動物學習<br>大冒險</h1>
+    <p class="game-subtitle">🌟 幫助小動物們闖關吧！🌟</p>
+    <div class="level-cards">
+      <button class="level-card lv1-card" onclick="startLevel(1)">
+        <span class="level-icon">🍎</span>
+        <div class="level-info">
+          <div class="level-name">第一關：水果數數</div>
+          <div class="level-desc">數一數有幾個水果？</div>
+        </div>
+        <div class="level-stars" id="stars-lv1">⭐⭐⭐</div>
+      </button>
+      <button class="level-card lv2-card" id="lv2-card" onclick="startLevel(2)">
+        <span class="level-icon">🎨</span>
+        <div class="level-info">
+          <div class="level-name">第二關：顏色配對</div>
+          <div class="level-desc">找出正確的顏色！</div>
+        </div>
+        <div class="level-stars" id="stars-lv2">☆☆☆</div>
+      </button>
+      <button class="level-card lv3-card" id="lv3-card" onclick="startLevel(3)">
+        <span class="level-icon">🔷</span>
+        <div class="level-info">
+          <div class="level-name">第三關：形狀辨認</div>
+          <div class="level-desc">認識各種形狀！</div>
+        </div>
+        <div class="level-stars" id="stars-lv3">☆☆☆</div>
+      </button>
+    </div>
+    <p class="start-hint">點擊關卡開始遊戲！</p>
+  </div>
+
+  <!-- GAME -->
+  <div id="game-screen" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="goHome()">⬅ 回家</button>
+      <div class="score-display">⭐ <span id="score-num">0</span></div>
+      <div class="lives-display" id="lives-display">❤️❤️❤️</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-text" id="progress-text">第 1 題 / 共 5 題</div>
+    <div class="question-area">
+      <div class="question-emoji" id="q-emoji">🐻</div>
+      <div class="question-text" id="q-text">問題在這裡</div>
+      <div class="question-sub" id="q-sub">選一個答案</div>
+    </div>
+    <div class="answers-grid" id="answers-grid"></div>
+  </div>
+
+  <!-- COMPLETE -->
+  <div id="complete-screen" class="screen">
+    <div class="level-tag lv1-tag" id="complete-tag">關卡一</div>
+    <div class="complete-title" id="complete-title">🎉 過關了！</div>
+    <span id="complete-mascot" style="font-size:90px;animation:celebrate 1s ease infinite;display:block;margin:0 auto 16px;">🏆</span>
+    <span class="star-reward" id="star-reward">⭐⭐⭐</span>
+    <div class="complete-score">得了 <span id="final-score">0</span> 顆星！</div>
+    <div class="complete-btns">
+      <button class="cta-btn cta-primary" id="next-level-btn" onclick="nextLevel()">下一關 ➡️</button>
+      <button class="cta-btn cta-secondary" onclick="replayLevel()">再玩一次 🔄</button>
+      <button class="cta-btn cta-secondary" onclick="goHome()">回首頁 🏠</button>
+    </div>
+  </div>
+</div>
+
+<!-- FEEDBACK OVERLAY -->
+<div id="feedback-overlay">
+  <div class="feedback-box">
+    <div class="sparkle-container">
+      <span class="sparkle" style="left:-30px;top:0;animation-delay:0s">✨</span>
+      <span class="sparkle" style="left:0;top:-10px;animation-delay:0.3s">⭐</span>
+      <span class="sparkle" style="left:30px;top:0;animation-delay:0.6s">✨</span>
+    </div>
+    <span class="feedback-emoji" id="fb-emoji">🎉</span>
+    <div class="feedback-title" id="fb-title">答對了！</div>
+    <div class="feedback-msg" id="fb-msg">太棒了！</div>
+    <button class="feedback-btn" id="fb-btn">繼續 ➡️</button>
+  </div>
+</div>
+
+<script>
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let ctx;
+function getCtx(){if(!ctx)ctx=new AudioCtx();return ctx;}
+function playTone(freq,type,duration,vol){try{const ac=getCtx(),osc=ac.createOscillator(),gain=ac.createGain();osc.connect(gain);gain.connect(ac.destination);osc.type=type||'sine';osc.frequency.value=freq;gain.gain.setValueAtTime(vol||0.3,ac.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+duration);osc.start();osc.stop(ac.currentTime+duration);}catch(e){}}
+function playCorrect(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.25,0.25),i*100));}
+function playWrong(){[300,250].forEach((f,i)=>setTimeout(()=>playTone(f,'sawtooth',0.2,0.2),i*150));}
+function playLevelComplete(){[523,659,784,1047,1318].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.4,0.3),i*120));}
+function playClick(){playTone(600,'sine',0.1,0.15);}
+function playBgMusic(){try{const melody=[523,587,659,523,523,587,659,523,659,698,784,0,659,698,784,0],tempo=350;melody.forEach((f,i)=>{if(f===0)return;setTimeout(()=>playTone(f,'triangle',0.3,0.12),i*tempo);});setTimeout(playBgMusic,melody.length*tempo+800);}catch(e){}}
+
+function createStars(){const bg=document.getElementById('stars-bg');for(let i=0;i<40;i++){const s=document.createElement('div');s.className='star';const sz=Math.random()*3+1;s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${Math.random()*2+1.5}s;`;bg.appendChild(s);}}
+createStars();
+
+const levels={
+  1:{name:'水果數數',tag:'關卡一',tagClass:'lv1-tag',mascot:'🐻',questions:[
+    {emoji:'🍎🍎🍎',text:'小熊看到幾個蘋果？',sub:'數數看！',answers:[{icon:'1️⃣',label:'1個'},{icon:'2️⃣',label:'2個'},{icon:'3️⃣',label:'3個'},{icon:'4️⃣',label:'4個'}],correct:2},
+    {emoji:'🍌🍌',text:'這裡有幾根香蕉？',sub:'仔細數！',answers:[{icon:'1️⃣',label:'1根'},{icon:'2️⃣',label:'2根'},{icon:'3️⃣',label:'3根'},{icon:'5️⃣',label:'5根'}],correct:1},
+    {emoji:'🍓🍓🍓🍓',text:'草莓有幾顆？',sub:'數一數！',answers:[{icon:'2️⃣',label:'2顆'},{icon:'3️⃣',label:'3顆'},{icon:'4️⃣',label:'4顆'},{icon:'5️⃣',label:'5顆'}],correct:2},
+    {emoji:'🍊🍊🍊🍊🍊',text:'橘子有幾個？',sub:'慢慢數！',answers:[{icon:'3️⃣',label:'3個'},{icon:'4️⃣',label:'4個'},{icon:'5️⃣',label:'5個'},{icon:'6️⃣',label:'6個'}],correct:2},
+    {emoji:'🍇🍇',text:'葡萄串有幾串？',sub:'數數看！',answers:[{icon:'1️⃣',label:'1串'},{icon:'2️⃣',label:'2串'},{icon:'3️⃣',label:'3串'},{icon:'4️⃣',label:'4串'}],correct:1}
+  ]},
+  2:{name:'顏色配對',tag:'關卡二',tagClass:'lv2-tag',mascot:'🦊',questions:[
+    {emoji:'🐸',text:'青蛙是什麼顏色？',sub:'選出正確的顏色！',answers:[{icon:'🔴',label:'紅色'},{icon:'🟢',label:'綠色'},{icon:'🔵',label:'藍色'},{icon:'🟡',label:'黃色'}],correct:1},
+    {emoji:'🌞',text:'太陽是什麼顏色？',sub:'選出正確的顏色！',answers:[{icon:'🟣',label:'紫色'},{icon:'⚫',label:'黑色'},{icon:'🟡',label:'黃色'},{icon:'🔵',label:'藍色'}],correct:2},
+    {emoji:'🐘',text:'大象是什麼顏色？',sub:'選出正確的顏色！',answers:[{icon:'🟤',label:'棕色'},{icon:'🟠',label:'橘色'},{icon:'⬜',label:'白色'},{icon:'⬛',label:'灰色'}],correct:3},
+    {emoji:'🍅',text:'番茄是什麼顏色？',sub:'選出正確的顏色！',answers:[{icon:'🟢',label:'綠色'},{icon:'🔴',label:'紅色'},{icon:'🟡',label:'黃色'},{icon:'🔵',label:'藍色'}],correct:1},
+    {emoji:'🌊',text:'大海是什麼顏色？',sub:'選出正確的顏色！',answers:[{icon:'🟠',label:'橘色'},{icon:'🟣',label:'紫色'},{icon:'🟤',label:'棕色'},{icon:'🔵',label:'藍色'}],correct:3}
+  ]},
+  3:{name:'形狀辨認',tag:'關卡三',tagClass:'lv3-tag',mascot:'🐼',questions:[
+    {emoji:'⭕',text:'這是什麼形狀？',sub:'選出正確答案！',answers:[{icon:'🔲',label:'正方形'},{icon:'🔺',label:'三角形'},{icon:'⭕',label:'圓形'},{icon:'🔷',label:'菱形'}],correct:2},
+    {emoji:'🔺',text:'這個有幾個角？',sub:'數數看！',answers:[{icon:'2️⃣',label:'2個角'},{icon:'3️⃣',label:'3個角'},{icon:'4️⃣',label:'4個角'},{icon:'5️⃣',label:'5個角'}],correct:1},
+    {emoji:'🔲',text:'這是什麼形狀？',sub:'選出正確答案！',answers:[{icon:'⭕',label:'圓形'},{icon:'🔺',label:'三角形'},{icon:'🔲',label:'正方形'},{icon:'🔷',label:'菱形'}],correct:2},
+    {emoji:'⭕',text:'圓形像什麼？',sub:'找一個圓的東西！',answers:[{icon:'📦',label:'箱子'},{icon:'🍕',label:'披薩片'},{icon:'⚽',label:'足球'},{icon:'📐',label:'尺'}],correct:2},
+    {emoji:'🔺🔲⭕',text:'這裡有幾個形狀？',sub:'數數看！',answers:[{icon:'1️⃣',label:'1個'},{icon:'2️⃣',label:'2個'},{icon:'3️⃣',label:'3個'},{icon:'4️⃣',label:'4個'}],correct:2}
+  ]}
+};
+
+let state={currentLevel:1,questionIndex:0,score:0,lives:3,levelScores:{1:0,2:0,3:0},levelUnlocked:{1:true,2:false,3:false},answering:false};
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function goHome(){playClick();updateHomeStars();showScreen('home-screen');}
+function updateHomeStars(){for(let i=1;i<=3;i++){const el=document.getElementById('stars-lv'+i),s=state.levelScores[i];el.textContent=s>=4?'⭐⭐⭐':s>=2?'⭐⭐☆':s>=1?'⭐☆☆':'☆☆☆';}}
+
+function startLevel(lv){
+  if(!state.levelUnlocked[lv]){playWrong();return;}
+  playClick();state.currentLevel=lv;state.questionIndex=0;state.score=0;state.lives=3;state.answering=false;
+  loadQuestion();showScreen('game-screen');
+}
+
+function loadQuestion(){
+  const lv=levels[state.currentLevel],qs=lv.questions,q=qs[state.questionIndex],total=qs.length;
+  document.getElementById('progress-fill').style.width=((state.questionIndex/total)*100)+'%';
+  document.getElementById('progress-text').textContent='第 '+(state.questionIndex+1)+' 題 / 共 '+total+' 題';
+  document.getElementById('score-num').textContent=state.score;
+  updateLives();
+  document.getElementById('q-emoji').textContent=q.emoji;
+  document.getElementById('q-text').textContent=q.text;
+  document.getElementById('q-sub').textContent=q.sub;
+  const grid=document.getElementById('answers-grid');grid.innerHTML='';
+  q.answers.forEach(function(a,i){
+    const btn=document.createElement('button');btn.className='answer-btn';
+    btn.innerHTML=a.icon+'<span class="answer-label">'+a.label+'</span>';
+    btn.onclick=function(){checkAnswer(i,btn,q.correct);};grid.appendChild(btn);
+  });
+}
+
+function updateLives(){const h=['❤️','❤️','❤️'];for(let i=3;i>state.lives;i--)h[i-1]='🖤';document.getElementById('lives-display').textContent=h.join('');}
+
+function checkAnswer(idx,btn,correct){
+  if(state.answering)return;state.answering=true;playClick();
+  document.querySelectorAll('.answer-btn').forEach(function(b){b.style.pointerEvents='none';});
+  if(idx===correct){btn.classList.add('correct');state.score++;document.getElementById('score-num').textContent=state.score;playCorrect();showFeedback(true);}
+  else{btn.classList.add('wrong');document.querySelectorAll('.answer-btn')[correct].classList.add('correct');state.lives--;updateLives();playWrong();showFeedback(false);}
+}
+
+const correctMsgs=['太厲害了！🌟','答對了！好棒！✨','你好聰明！🎉','完全正確！💫','棒棒棒！⭐'];
+const wrongMsgs=['加油！再試試！💪','沒關係，下次再來！🤗','繼續加油！🌈'];
+
+function showFeedback(correct){
+  const overlay=document.getElementById('feedback-overlay');
+  const isLastQ=state.questionIndex>=levels[state.currentLevel].questions.length-1;
+  const isGameOver=state.lives<=0;
+  document.getElementById('fb-emoji').textContent=correct?'🎊':'😅';
+  document.getElementById('fb-title').textContent=correct?'答對了！':'再想想！';
+  document.getElementById('fb-msg').textContent=correct?correctMsgs[Math.floor(Math.random()*correctMsgs.length)]:wrongMsgs[Math.floor(Math.random()*wrongMsgs.length)];
+  const fbBtn=document.getElementById('fb-btn');
+  overlay.querySelector('.sparkle-container').style.display=correct?'block':'none';
+  if(isGameOver&&!correct){
+    document.getElementById('fb-title').textContent='遊戲結束 😢';
+    document.getElementById('fb-emoji').textContent='😿';
+    document.getElementById('fb-msg').textContent='你得了 '+state.score+' 顆星！再試一次吧！';
+    fbBtn.textContent='再玩一次 🔄';
+    fbBtn.onclick=function(){overlay.classList.remove('show');replayLevel();};
+  }else if(isLastQ&&correct){
+    fbBtn.textContent='查看結果！🏆';
+    fbBtn.onclick=function(){overlay.classList.remove('show');showComplete();};
+  }else{
+    fbBtn.textContent='繼續 ➡️';
+    fbBtn.onclick=nextQuestion;
+  }
+  overlay.classList.add('show');
+}
+
+function nextQuestion(){
+  document.getElementById('feedback-overlay').classList.remove('show');
+  state.questionIndex++;state.answering=false;
+  if(state.questionIndex>=levels[state.currentLevel].questions.length||state.lives<=0)showComplete();
+  else loadQuestion();
+}
+
+function showComplete(){
+  document.getElementById('feedback-overlay').classList.remove('show');playLevelComplete();
+  const lv=state.currentLevel,lvData=levels[lv],pct=state.score/lvData.questions.length;
+  const stars=pct>=0.8?3:pct>=0.5?2:1;
+  state.levelScores[lv]=Math.max(state.levelScores[lv]||0,stars);
+  if(lv<3)state.levelUnlocked[lv+1]=true;
+  document.getElementById('star-reward').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('final-score').textContent=state.score;
+  document.getElementById('complete-tag').textContent=lvData.tag;
+  document.getElementById('complete-tag').className='level-tag '+lvData.tagClass;
+  document.getElementById('complete-mascot').textContent=lvData.mascot;
+  document.getElementById('complete-title').textContent=stars===3?'🎉 完美過關！':stars===2?'🌟 過關了！':'✅ 關卡完成！';
+  const nextBtn=document.getElementById('next-level-btn');
+  if(lv<3){nextBtn.style.display='block';nextBtn.textContent='第 '+(lv+1)+' 關 ➡️';}else{nextBtn.style.display='none';}
+  updateHomeStars();showScreen('complete-screen');
+}
+
+function nextLevel(){playClick();startLevel(state.currentLevel+1);}
+function replayLevel(){playClick();startLevel(state.currentLevel);}
+
+document.addEventListener('click',function(){if(!ctx)playBgMusic();},{once:true});
+updateHomeStars();
+</script>
+</body>
+</html>
